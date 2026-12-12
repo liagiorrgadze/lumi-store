@@ -18,18 +18,23 @@ export function HomePage() {
 
   useEffect(() => {
     api
-      .get<{ products: Product[] }>('/products')
-      .then((res) => setProducts(res.data.products))
+      .get<{ products?: Product[] }>('/products')
+      .then((res) => {
+        const list = Array.isArray(res.data?.products) ? res.data.products : [];
+        setProducts(list);
+      })
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
   }, []);
 
-  const displayedProducts = products
+  const safeProducts = Array.isArray(products) ? products : [];
+  const displayedProducts = safeProducts
     .filter((p) => {
-      if (activeTab === 'new') return p.isNewArrival;
-      if (activeTab === 'bestsellers') return p.isBestSeller;
+      if (!p) return false;
+      if (activeTab === 'new') return Boolean(p.isNewArrival);
+      if (activeTab === 'bestsellers') return Boolean(p.isBestSeller);
       if (activeTab === 'offers') return Boolean(p.originalPrice && p.originalPrice > p.price);
-      return p.isFeatured;
+      return Boolean(p.isFeatured);
     })
     .slice(0, 4);
 
